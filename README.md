@@ -51,11 +51,11 @@ yarn add go-defaults
 
 ### Runtime support
 
-| Environment | Requirement                                                                           |
-| ----------- | ------------------------------------------------------------------------------------- |
-| CommonJS    | Node.js 8.0.0 or later, including root and function subpaths.                         |
-| ES modules  | Node.js 12.17.0+ within 12.x, or Node.js 14.0.0 and newer.                            |
-| Browser     | Standalone ES2017 bundles; requires `Reflect.ownKeys`. See [browser usage](#browser). |
+| Environment | Requirement                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CommonJS    | Node.js 8.0.0 or later, including root and function subpaths.                                                                                                                                 |
+| ES modules  | Node.js 12.17.0+ within 12.x, or Node.js 14.0.0 and newer.                                                                                                                                    |
+| Browser     | Standalone bundles require an ES2017-capable host with `Reflect.ownKeys` and `WeakSet`. See [browser usage](#browser). |
 
 - **Polyfills:** The library does not install global polyfills.
 - **Browser modules:** The `dist/index.mjs` entry and function `.mjs` entries wrap CommonJS and require a bundler for browser use; use the [browser bundles](#browser) for direct script loading.
