@@ -6,6 +6,11 @@ type MergerOptions = {
   mergeDepth?: number | undefined;
   shouldFallback?: FallbackPredicate | undefined;
 };
+type OptionsGuard<O> = unknown extends O
+  ? unknown
+  : [Extract<O, readonly unknown[]>] extends [never]
+    ? SourceGuard<O>
+    : never;
 type PrimitiveValue = string | number | boolean | bigint | symbol | null | undefined;
 
 type MergeResult<Sources extends readonly MergeSource[], CustomRule extends boolean> = CustomRule extends true
@@ -46,19 +51,20 @@ declare function createDefaultsMerger(options?: undefined): typeof withDefaults;
 
 // An optional or missing property in the options type can hide a runtime setting.
 // A required property with a known value establishes that setting independently.
-declare function createDefaultsMerger(options: {
-  mergeDepth: 0 | undefined;
-  shouldFallback: undefined;
-}): typeof withDefaults;
+declare function createDefaultsMerger<O extends MergerOptions>(
+  options: O & OptionsGuard<O> & { mergeDepth: 0 | undefined; shouldFallback: undefined }
+): typeof withDefaults;
 
-declare function createDefaultsMerger(
-  options: MergerOptions & { mergeDepth: 0 | undefined }
+declare function createDefaultsMerger<O extends MergerOptions>(
+  options: O & OptionsGuard<O> & MergerOptions & { mergeDepth: 0 | undefined }
 ): DefaultsMerger<true, false>;
 
-declare function createDefaultsMerger(
-  options: MergerOptions & { shouldFallback: undefined }
+declare function createDefaultsMerger<O extends MergerOptions>(
+  options: O & OptionsGuard<O> & MergerOptions & { shouldFallback: undefined }
 ): DefaultsMerger<false, true>;
 
-declare function createDefaultsMerger(options: MergerOptions | undefined): DefaultsMerger<true, true>;
+declare function createDefaultsMerger<O extends MergerOptions | undefined>(
+  options: O & OptionsGuard<O> & (MergerOptions | undefined)
+): DefaultsMerger<true, true>;
 
 export = createDefaultsMerger;

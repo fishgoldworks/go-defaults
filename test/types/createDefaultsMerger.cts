@@ -109,3 +109,9 @@ createDefaultsMerger({ shouldFallback: (value: string) => value === '' });
 variableDepth({}, 0);
 // @ts-expect-error Callable layers are rejected.
 merge(() => ({}));
+// @ts-expect-error Arrays cannot be options, even with a valid depth.
+createDefaultsMerger(Object.assign([], { mergeDepth: 0 as const }));
+// @ts-expect-error Functions cannot be options, even with a valid predicate.
+createDefaultsMerger(Object.assign(() => undefined, { shouldFallback: () => false }));
+// @ts-expect-error A union cannot hide a known construct-only option.
+createDefaultsMerger(Math.random() ? { mergeDepth: 0 } : Object.assign(class Config {}, { mergeDepth: 1 }));
