@@ -210,6 +210,51 @@ for (const [label, { createDefaultsMerger, withDefaults }] of targets) {
     }
   });
 
+  check('nested collisions use the prototypes reported by proxies', () => {
+    const merge = createDefaultsMerger({ mergeDepth: 1 });
+    const customPrototype = {};
+    const mergeable = new Proxy(Object.assign(Object.create(customPrototype), { label: 'Details' }), {
+      getPrototypeOf: () => null
+    });
+    const replacement = new Proxy(
+      { label: 'Details' },
+      {
+        getPrototypeOf: () => customPrototype
+      }
+    );
+    const defaults = { params: { size: 20 } };
+
+    assert.deepEqual(merge(defaults, { params: mergeable }).params, { size: 20, label: 'Details' });
+    assert.deepEqual(merge({ params: mergeable }, defaults).params, { label: 'Details', size: 20 });
+    assert.equal(merge(defaults, { params: replacement }).params, replacement);
+    assert.equal(merge({ params: replacement }, defaults).params, defaults.params);
+  });
+
+  check('nested collisions propagate the exact error from either prototype trap', () => {
+    const merge = createDefaultsMerger({ mergeDepth: 1 });
+    const failure = new Error('prototype lookup failed');
+    const trapped = {
+      params: new Proxy(
+        {},
+        {
+          getPrototypeOf() {
+            throw failure;
+          }
+        }
+      )
+    };
+    const ordinary = { params: {} };
+
+    assert.throws(
+      () => merge(ordinary, trapped),
+      (error) => error === failure
+    );
+    assert.throws(
+      () => merge(trapped, ordinary),
+      (error) => error === failure
+    );
+  });
+
   check('the predicate runs before descending and nested getters run depth-first', () => {
     const seen = [];
     const failure = new Error('nested getter failed');
