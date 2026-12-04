@@ -18,7 +18,7 @@ The development manifest pins `minimatch` 11.0.4 through an override because ups
 
 Edit `scripts/README.template.md` and `scripts/API.template.md`. Both `build` and `build:untransformed` regenerate the README and API reference before staging their output. If documentation generation fails, the previous package remains intact. Use `npm run docs` to regenerate documentation independently of a build.
 
-`test:docs` checks freshness without rewriting generated files, then checks local links, the shared README structure and runnable JS and TS examples. The installed-package gate repeats the example and README checks against the archive. The checked-in README checker at `scripts/lib/check-library-readme.cjs` mirrors the shared checker in `Instructions/` for standalone CI.
+Both verification modes check README and API reference freshness before building. Run `npm run docs` to refresh stale generated documentation before verification. After the build, `test:docs` checks freshness, local links, the shared README structure and runnable JS and TS examples without rewriting the generated files. The installed-package gate repeats the example and README checks against the archive. The checked-in README checker at `scripts/lib/check-library-readme.cjs` mirrors the shared checker in `Instructions/` for standalone CI.
 
 Runnable examples must finish and confirm that every displayed-result assertion executed; a zero exit alone is insufficient. Result annotations are actual `// => ...` comments, so matching text in string data is ignored. Instrumentation preserves annotated return values and control flow. Checker regressions live in `test/docs/test-examples.test.js`.
 

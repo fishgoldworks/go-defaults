@@ -242,6 +242,7 @@ test('verify CLI preserves combined errors, causes and structured recovery field
   await fs.writeFile(
     path.join(fixture.directory, 'scripts/process.mjs'),
     String.raw`
+    export function run() { return ''; }
     export function npm() {
       const failure = new AggregateError([
         new Error('CLI verification failure'),
@@ -472,7 +473,8 @@ async function candidateLocationFixture(t) {
   // Stop at the first external command so a failing guard cannot rebuild or delete test inputs.
   await fs.writeFile(
     path.join(checkout, 'scripts/process.mjs'),
-    "export function npm(args) { throw new Error('Verification command reached: ' + args.join(' ')); }\n"
+    "export function run(executable, args) { throw new Error('Verification command reached: ' + args.join(' ')); }\n" +
+      "export function npm() { throw new Error('Unexpected npm command'); }\n"
   );
   const [packed] = JSON.parse(
     npm(['pack', '--ignore-scripts', '--json', '--pack-destination', directory], packageRoot)
@@ -498,7 +500,7 @@ async function candidateLocationFixture(t) {
     assert.match(
       result.stderr,
       allowed
-        ? /Verification command reached: run lint/
+        ? /Verification command reached: scripts\/docs\.js --check/
         : /Retained candidate must be outside the generated package directory/,
       file + ' ' + flags.join(' ')
     );

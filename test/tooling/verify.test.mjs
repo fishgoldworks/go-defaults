@@ -2,7 +2,35 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
+import { root } from '../../scripts/package-layout.mjs';
 import { verificationFixture } from './fixtures/verification.mjs';
+
+test('verification refuses stale generated documentation before building and preserves the files', async (t) => {
+  const fixture = await verificationFixture(t);
+
+  for (const name of ['scripts/docs.js', 'README.md', 'CHANGELOG.md', 'LICENSE.md', 'docs'])
+    await fs.cp(path.join(root, name), path.join(fixture.directory, name), { recursive: true });
+
+  for (const [flags, name] of [
+    [[], 'README.md'],
+    [['--all'], 'docs/API.md']
+  ]) {
+    const file = path.join(fixture.directory, name);
+    const original = await fs.readFile(file, 'utf8');
+    const outdated = original + '\nAn out-of-date generated document.\n';
+
+    await fs.writeFile(file, outdated);
+    const result = await fixture.execute(['scripts/verify.mjs', ...flags]);
+
+    assert.notEqual(result.status, 0, result.stdout + result.stderr);
+    assert.ok(result.stdout.includes(name) || result.stderr.includes(name));
+    assert.match(result.stdout + result.stderr, /[Oo]ut of date|[Ss]tale|[Dd]iffers/);
+    assert.deepEqual(result.events, []);
+    assert.equal(await fs.readFile(file, 'utf8'), outdated);
+    await assert.rejects(fs.access(path.join(fixture.directory, 'artifacts')), { code: 'ENOENT' });
+    await fs.writeFile(file, original);
+  }
+});
 
 test('verification fixtures do not inherit the parent candidate output path', async (t) => {
   const fixture = await verificationFixture(t);
@@ -66,6 +94,8 @@ for (const all of [false, true]) {
 
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.match(result.stdout, /Verified release candidate:/);
+      assert.equal(result.events[0].phase, 'docs freshness');
+      assert.deepEqual(result.events[0].args, ['--check']);
       assert.equal(result.events.filter((event) => event.phase === 'build').length, 1);
       assert.ok(result.events.some((event) => event.phase === 'test:tooling' && event.event === 'asserted'));
       assert.ok(result.events.some((event) => event.phase === 'test:release' && event.event === 'cleaned'));

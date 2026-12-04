@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { root, packageRoot, metadata } from './package-layout.mjs';
-import { npm } from './process.mjs';
+import { npm, run } from './process.mjs';
 import { packPackage } from './pack-package.mjs';
 import { readCandidate, assertCandidateUnchanged, assertCandidateOutsideBuild } from './candidate.mjs';
 import { writeVerifiedCandidateOutputs } from './check-ci-candidate.mjs';
@@ -30,6 +30,7 @@ for (const script of [...commonScripts, consumerScript]) {
     throw new Error('Required verification script is missing or invalid: ' + script);
 }
 
+process.stdout.write(run(process.execPath, ['scripts/docs.js', '--check'], root));
 for (const script of commonScripts) {
   process.stdout.write(npm(['run', script, '--if-present=false'], root));
 }
