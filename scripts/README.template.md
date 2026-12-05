@@ -42,14 +42,17 @@ yarn add go-defaults
 
 ### Runtime support
 
-| Environment | Requirement                                                                                                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CommonJS    | Node.js 8.0.0 or later, including root and function subpaths.                                                                                                                                 |
-| ES modules  | Node.js 12.17.0+ within 12.x, or Node.js 14.0.0 and newer.                                                                                                                                    |
-| Browser     | Standalone bundles require an ES2017-capable host with `Reflect.ownKeys` and `WeakSet`. See [browser usage](#browser). |
+<!-- prettier-ignore -->
+| Environment | Requirement |
+| --- | --- |
+| CommonJS | Node.js 8.0.0 or later for the package root and function subpaths. |
+| ES modules | Node.js 14.0.0 or later, or Node.js 12.x from 12.17.0. |
+| Browser | The [standalone bundles](#browser) require an ES2017-capable host with `Reflect.ownKeys` and `WeakSet`. |
 
-- **Polyfills:** The library does not install global polyfills.
-- **Browser modules:** The `dist/index.mjs` entry and function `.mjs` entries wrap CommonJS and require a bundler for browser use; use the [browser bundles](#browser) for direct script loading.
+- **Browser modules.** The `dist/index.mjs` entry and function `.mjs` entries wrap CommonJS and require a bundler for browser use. The standalone bundles support direct script loading.
+- **Polyfills.** The package installs no global polyfills.
+
+See [Development](#development) for contributor requirements.
 
 ## Usage
 
@@ -103,12 +106,10 @@ Root and subpath imports refer to the same functions. See [TypeScript](#typescri
 
 ### Browser
 
-Load Go Defaults from jsDelivr or host a bundle yourself:
-
 - [Minified bundle](https://cdn.jsdelivr.net/npm/go-defaults@{{VERSION}}/dist/go-defaults.min.js)
 - [Readable bundle](https://cdn.jsdelivr.net/npm/go-defaults@{{VERSION}}/dist/go-defaults.js)
 
-The bundle exposes `goDefaults`:
+Both bundles expose [`goDefaults`](docs/API.md) when loaded with a script tag.
 
 <!-- prettier-ignore -->
 ```html
@@ -129,7 +130,7 @@ The bundle exposes `goDefaults`:
 </script>
 ```
 
-The bundles are self-contained and also support CommonJS and AMD loaders.
+Both bundles support CommonJS and AMD loaders and include source maps and licence notices.
 
 ## Common tasks
 
@@ -137,7 +138,7 @@ The bundles are self-contained and also support CommonJS and AMD loaders.
 | Task | API |
 | --- | --- |
 | [Combine several override sources](#combine-several-override-sources) | [`withDefaults`](docs/API.md#withdefaultsdefaults-overrides) |
-| [Apply defaults to a list of objects](#apply-defaults-to-a-list-of-objects) | [`withDefaults`](docs/API.md#withdefaultsdefaults-overrides) |
+| [Apply defaults to an array of objects](#apply-defaults-to-an-array-of-objects) | [`withDefaults`](docs/API.md#withdefaultsdefaults-overrides) |
 | [Keep defaults for unanswered form fields](#keep-defaults-for-unanswered-form-fields) | [`createDefaultsMerger`](docs/API.md#createdefaultsmergeroptions) |
 | [Merge a nested record](#merge-a-nested-record) | [`createDefaultsMerger`](docs/API.md#createdefaultsmergeroptions) |
 | [Resolve the default theme](#resolve-the-default-theme) | [`defaultIf`](docs/API.md#defaultifvalue-fallback-predicate) |
@@ -159,9 +160,9 @@ const settings = withDefaults(defaults, savedPreferences, pageOverrides);
 settings;   // => { theme: 'dark', pageSize: 50, showHints: false }
 ```
 
-### Apply defaults to a list of objects
+### Apply defaults to an array of objects
 
-Pass the same defaults to `withDefaults` for each object in the list.
+Call [`withDefaults`](docs/API.md#withdefaultsdefaults-overrides) inside `map` to apply the same defaults to each object.
 
 <!-- prettier-ignore -->
 ```javascript
@@ -262,23 +263,35 @@ Both the value and the fallback are required. Either may explicitly be `undefine
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-[`defaultIf`](docs/API.md#defaultifvalue-fallback-predicate) infers the selected type with the built-in test. A custom predicate gives a union of the value and fallback types. See [single-value inference](docs/API.md#single-value-inference).
+[`defaultIf`](docs/API.md#defaultifvalue-fallback-predicate) infers the selected type with the built-in test. A custom predicate gives a union of the value and fallback types.
 
-For ordinary objects with known properties, TypeScript infers each result property's type from the defaults and overrides. Dictionaries, arrays, recognised native instances and source lists beyond the inference limit produce unknown-valued properties instead. TypeScript cannot determine property ownership or enumerability; widen custom class instances or unusual objects to `object` when that assumption does not hold. See the [typing examples and limits](docs/API.md#typescript).
+For ordinary objects with known properties, TypeScript infers each result property's type from the defaults and overrides. Dictionaries, arrays, recognised native instances and source lists beyond the inference limit produce unknown-valued properties. Widen custom class instances or unusual objects to `object` when their property ownership or enumerability differs from the inferred shape.
 
 With a [custom override rule](docs/API.md#inference-with-a-custom-rule), an earlier value can remain and a property supplied only in overrides can be absent. The inferred result reflects both outcomes.
 
-Consumer declarations support TypeScript 4.5.2 or later. Node16/NodeNext resolution requires TypeScript 4.7.2 or later, and Bundler resolution requires 5.0.2 or later. See [compiler support](docs/API.md#compiler-support) for the tested versions and resolution modes.
+Consumer declarations require TypeScript 4.5.2 or later. Node16 and NodeNext resolution require TypeScript 4.7.2 or later. Bundler resolution requires TypeScript 5.0.2 or later.
 
 Named imports from function subpaths require Node16, NodeNext or Bundler resolution. With legacy `node` resolution, use named root imports or default subpath imports. Default subpath imports need `esModuleInterop` for CommonJS output, or `allowSyntheticDefaultImports` for ES module output.
+
+See the [typing examples and limits](docs/API.md#typescript) and the [tested compiler and resolution combinations](docs/API.md#compiler-support).
 
 ## Performance
 
 Each object merge visits the input objects' own keys and allocates a new result. At positive depths, later overrides can update a branch already created by the same merge. [`defaultIf`](docs/API.md#defaultifvalue-fallback-predicate) returns an existing value without cloning it.
 
+The [benchmark guide](https://github.com/fishgoldworks/go-defaults/blob/main/CONTRIBUTING.md#benchmarking) shows how to compare layered defaults, large records and repeated merges with a local baseline.
+
+## Migration
+
+These steps apply when upgrading from 1.x to 2.0.0 or later.
+
+- Replace `defaultsFor(defaults)` and its import with `(...overrides) => withDefaults(defaults, ...overrides)` using [`withDefaults`](docs/API.md#withdefaultsdefaults-overrides). In browser scripts, use [`goDefaults.withDefaults`](docs/API.md#withdefaultsdefaults-overrides).
+
+See the [2.0.0 breaking changes](CHANGELOG.md#breaking-changes) for the removed entry points.
+
 ## Development
 
-Use npm for development. Contributor tools require Node.js 22.16.0 or later, excluding Node.js 23. This requirement is separate from [consumer runtime support](#runtime-support). Contributor checks use TypeScript {{TYPESCRIPT_VERSION}}.
+Use npm for development. Contributor tools require Node.js 22.16.0 or later within 22.x, or Node.js 24 or later. Contributor checks use TypeScript {{TYPESCRIPT_VERSION}}. See [Runtime support](#runtime-support) for consumer requirements.
 
 ```sh
 npm ci
@@ -286,7 +299,7 @@ npm run build
 npm test
 ```
 
-Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build` regenerates both documents before staging the complete consumer package under `package/`, including browser bundles in `package/dist/`. Use `npm run docs` to regenerate documentation independently.
+Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build` regenerates `README.md` and `docs/API.md`, then assembles the consumer package under `package/`, including the browser bundles in `package/dist/`. Use `npm run docs` for documentation-only updates.
 
 Run the standard gate on a supported contributor Node version:
 
@@ -296,24 +309,25 @@ npm run verify
 
 `npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents and installed consumers. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example.
 
-See the [development guide](https://github.com/fishgoldworks/go-defaults/blob/main/CONTRIBUTING.md) for browser setup, exact-runtime selection, build recovery and release verification.
-
-The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input.
-
-The development root is private and rejects root packing and publication. Build and install a local package with:
+Build and check a local archive from the source checkout.
 
 ```sh
 npm run pack:package
 npm run test:package -- --tarball ./artifacts/go-defaults-{{VERSION}}.tgz
-npm install ./artifacts/go-defaults-{{VERSION}}.tgz
 ```
+
+Install the checked archive from a separate consumer project using its absolute path.
+
+The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input.
+
+See the [development guide](https://github.com/fishgoldworks/go-defaults/blob/main/CONTRIBUTING.md) for browser setup, exact-runtime selection, build recovery and release verification.
 
 ## Further reading
 
-- [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
-- Use [`withDefaultArgs`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#withdefaultargsfn-defaultargs) from [`go-fns`](https://github.com/fishgoldworks/go-fns) 2.0 to supply defaults for omitted or `undefined` arguments of an existing function.
-- [Changelog](CHANGELOG.md): release changes.
-- [Development guide](https://github.com/fishgoldworks/go-defaults/blob/main/CONTRIBUTING.md): contributor setup, verification, release and benchmark procedures.
+- [Full API documentation](docs/API.md) covers signatures, parameters, return values, errors and examples.
+- [Changelog](CHANGELOG.md) records release changes.
+- [Development guide](https://github.com/fishgoldworks/go-defaults/blob/main/CONTRIBUTING.md) covers contributor setup, verification, releases and benchmarks.
+- [Go Fns `withDefaultArgs`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#withdefaultargsfn-defaultargs) supplies defaults for omitted or `undefined` arguments of an existing function.
 
 ## Licence
 

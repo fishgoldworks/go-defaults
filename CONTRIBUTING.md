@@ -36,9 +36,9 @@ CI runs `verify:all` on the contributor pin from `.nvmrc`. The candidate job upl
 
 ```sh
 npm run pack:package
-npm run test:package -- --tarball artifacts/go-defaults-2.0.0.tgz
-npm run verify:all -- --tarball artifacts/go-defaults-2.0.0.tgz
-npm run test:runtime -- --tarball artifacts/go-defaults-2.0.0.tgz --node /absolute/path/to/node
+npm run test:package -- --tarball artifacts/go-defaults-2.0.1.tgz
+npm run verify:all -- --tarball artifacts/go-defaults-2.0.1.tgz
+npm run test:runtime -- --tarball artifacts/go-defaults-2.0.1.tgz --node /absolute/path/to/node
 ```
 
 `pack:package` builds and writes an archive and SHA-256 sidecar to the ignored `artifacts/` directory. With no archive argument, each verification gate builds and packs once. Both gates accept `--tarball` to reuse a retained candidate. Keep retained archives in `artifacts/` or another folder outside `package/`. Verification rejects paths inside the generated output, including aliases, before running checks. The gates build the current checkout for comparison, install the supplied archive offline, and compare its file inventory and bytes with that build. Invalid candidates and mismatches fail the gate. Record the checkout revision and relevant working-tree changes separately from the archive digest. The verifier checks the digest before and after using the candidate and validates its sidecar when present.

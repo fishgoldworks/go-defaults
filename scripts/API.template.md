@@ -144,7 +144,7 @@ withDefaults({}, 123);           // => throws TypeError
 
 #### Comparison with JavaScript defaults
 
-The fallback rule matches JavaScript [default parameters](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters) and [destructuring defaults](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#default_value): only `undefined` uses an earlier value. The evaluation timing differs. JavaScript default expressions run only when needed. Objects passed to [`withDefaults`](#withdefaultsdefaults-overrides) have already been evaluated, and the helper reads their eligible properties in argument order.
+The fallback rule matches JavaScript [default parameters](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters) and [destructuring defaults](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#default_value): only `undefined` uses an earlier value. The evaluation timing differs. JavaScript default expressions run only when needed. Objects passed to `withDefaults` have already been evaluated, and the helper reads their eligible properties in argument order.
 
 ---
 
@@ -355,7 +355,7 @@ With a custom `shouldFallback` rule, [`createDefaultsMerger`](#createdefaultsmer
 
 When `mergeDepth` is positive or may be positive, known root keys keep their presence and scalar types, including branded strings and numbers. TypeScript gives root properties that may contain objects the type `unknown` because it cannot tell which records will merge or what shape the result will have.
 
-An options type can hide settings when its properties are optional or absent. The return type accounts for a custom rule unless the options type establishes `shouldFallback: undefined`. It allows for nested merging unless the type establishes `mergeDepth: 0` or `mergeDepth: undefined`. Omit the options entirely for the same inference as `withDefaults`.
+An options type can hide settings when its properties are optional or absent. The return type accounts for a custom rule unless the options type establishes `shouldFallback: undefined`. It allows for nested merging unless the type establishes `mergeDepth: 0` or `mergeDepth: undefined`. Omit the options entirely for the same inference as [`withDefaults`](#withdefaultsdefaults-overrides).
 
 ### Compiler support
 

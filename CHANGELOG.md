@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+
+- TypeScript now rejects arrays, functions and constructors as [`createDefaultsMerger`](docs/API.md#createdefaultsmergeroptions) options, matching runtime validation.
+
+### Changed
+
+- Documented that the standalone browser bundles require `WeakSet` as well as `Reflect.ownKeys`.
+
 ## 2.0.0
 
 ### Breaking changes
